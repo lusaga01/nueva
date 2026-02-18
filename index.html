@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Entrenador de Ecuaciones - 1º ESO</title>
+    <style>
+        :root {
+            --primary: #1e40af;
+            --secondary: #3b82f6;
+            --success: #16a34a;
+            --error: #dc2626;
+            --bg: #f1f5f9;
+        }
+
+        body {
+            font-family: 'Segoe UI', system-ui, sans-serif;
+            background-color: var(--bg);
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+        }
+
+        .app-container {
+            background: white;
+            max-width: 600px;
+            width: 100%;
+            padding: 2rem;
+            border-radius: 12px;
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+        }
+
+        .header {
+            text-align: center;
+            border-bottom: 2px solid var(--bg);
+            margin-bottom: 1.5rem;
+            padding-bottom: 1rem;
+        }
+
+        .level-info {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1rem;
+        }
+
+        .badge {
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-weight: bold;
+            font-size: 0.85rem;
+            background: var(--primary);
+            color: white;
+        }
+
+        .equation-box {
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            padding: 2rem;
+            border-radius: 8px;
+            font-size: 1.8rem;
+            text-align: center;
+            margin: 1.5rem 0;
+            font-family: "Cambria Math", "serif";
+        }
+
+        .input-area {
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+            align-items: center;
+            margin-bottom: 1rem;
+        }
+
+        input {
+            width: 100px;
+            padding: 10px;
+            font-size: 1.2rem;
+            border: 2px solid #cbd5e1;
+            border-radius: 6px;
+            text-align: center;
+        }
+
+        button {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 6px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .btn-check { background: var(--primary); color: white; }
+        .btn-check:hover { background: var(--secondary); }
+        .btn-next { background: var(--success); color: white; display: none; }
+
+        .resolution {
+            margin-top: 1.5rem;
+            padding: 1rem;
+            background: #fffbeb;
+            border-left: 4px solid #f59e0b;
+            display: none;
+        }
+
+        .resolution h4 { margin-top: 0; color: #92400e; }
+        .step-list { padding-left: 1.5rem; font-size: 0.95rem; }
+        .step-list li { margin-bottom: 8px; }
+
+        #feedback {
+            text-align: center;
+            font-weight: bold;
+            margin: 10px 0;
+        }
+    </style>
+</head>
+<body>
+
+<div class="app-container">
+    <div class="header">
+        <h2 style="margin:0">Matemáticas 1º ESO</h2>
+        <small>IES PUENTE AJUDA - Ecuaciones</small>
+    </div>
+
+    <div class="level-info">
+        <span id="level-title" class="badge">Nivel 1: Básicas</span>
+        <span id="progress">Ecuación 1/10</span>
+    </div>
+
+    <div class="equation-box" id="equation-display">
+        2x + 5 = 10
+    </div>
+
+    <div class="input-area">
+        <label>x = </label>
+        <input type="number" id="user-input" step="any">
+        <button class="btn-check" id="check-btn" onclick="validate()">Verificar</button>
+    </div>
+
+    <div id="feedback"></div>
+
+    <div style="text-align: center;">
+        <button class="btn-next" id="next-btn" onclick="loadNext()">Siguiente Ecuación →</button>
+    </div>
+
+    <div class="resolution" id="resolution-box">
+        <h4>Resolución Paso a Paso:</h4>
+        <ul class="step-list" id="steps-list"></ul>
+    </div>
+</div>
+
+<script>
+    const levels = [
+        // NIVEL 1: BÁSICAS
+        { eq: "3x - 5 = 10", ans: 5, steps: ["3x = 10 + 5", "3x = 15", "x = 15/3", "x = 5"] },
+        { eq: "7x + 2 = 5x + 12", ans: 5, steps: ["7x - 5x = 12 - 2", "2x = 10", "x = 10/2", "x = 5"] },
+        { eq: "4 - 2x = 10", ans: -3, steps: ["-2x = 10 - 4", "-2x = 6", "x = 6 / (-2)", "x = -3"] },
+        { eq: "5x - 8 = 2x + 1", ans: 3, steps: ["5x - 2x = 1 + 8", "3x = 9", "x = 3"] },
+        { eq: "10x - 4 = 6x", ans: 1, steps: ["10x - 6x = 4", "4x = 4", "x = 1"] },
+
+        // NIVEL 2: CON PARÉNTESIS
+        { eq: "2(x + 3) = 12", ans: 3, steps: ["Quitar paréntesis: 2x + 6 = 12", "Trasponer: 2x = 12 - 6", "2x = 6", "x = 3"] },
+        { eq: "3(2x - 1) = 2x + 9", ans: 3, steps: ["Quitar paréntesis: 6x - 3 = 2x + 9", "Trasponer: 6x - 2x = 9 + 3", "4x = 12", "x = 3"] },
+        { eq: "5 - (x - 2) = 10", ans: -3, steps: ["Cuidado con el signo -: 5 - x + 2 = 10", "7 - x = 10", "-x = 3", "x = -3"] },
+        { eq: "4(x + 1) = 2(x + 5)", ans: 3, steps: ["4x + 4 = 2x + 10", "4x - 2x = 10 - 4", "2x = 6", "x = 3"] },
+        { eq: "2(3x - 2) - 5 = 3", ans: 2, steps: ["6x - 4 - 5 = 3", "6x - 9 = 3", "6x = 12", "x = 2"] }
+
+   
+    ];
+
+    let currentIndex = 0;
+
+    function loadLevel() {
+        const data = levels[currentIndex];
+        document.getElementById('equation-display').innerText = data.eq;
+        document.getElementById('progress').innerText = `Ecuación ${currentIndex + 1}/10`;
+        
+        // Títulos de nivel
+        const title = document.getElementById('level-title');
+        if (currentIndex < 5) title.innerText = "Nivel 1: Básicas";
+        else if (currentIndex < 10) title.innerText = "Nivel 2: Con Paréntesis";
+      
+
+        // Reset UI
+        document.getElementById('user-input').value = '';
+        document.getElementById('feedback').innerText = '';
+        document.getElementById('resolution-box').style.display = 'none';
+        document.getElementById('next-btn').style.display = 'none';
+        document.getElementById('check-btn').style.display = 'inline-block';
+    }
+
+    function validate() {
+        const userVal = parseFloat(document.getElementById('user-input').value);
+        const correctVal = levels[currentIndex].ans;
+        const feedback = document.getElementById('feedback');
+
+        if (userVal === correctVal) {
+            feedback.innerText = "¡Correcto! Verificando la igualdad...";
+            feedback.style.color = "var(--success)";
+            showSteps();
+            document.getElementById('next-btn').style.display = 'inline-block';
+            document.getElementById('check-btn').style.display = 'none';
+        } else {
+            feedback.innerText = "Respuesta incorrecta. Revisa los pasos.";
+            feedback.style.color = "var(--error)";
+        }
+    }
+
+    function showSteps() {
+        const list = document.getElementById('steps-list');
+        list.innerHTML = '';
+        levels[currentIndex].steps.forEach(step => {
+            const li = document.createElement('li');
+            li.innerText = step;
+            list.appendChild(li);
+        });
+        document.getElementById('resolution-box').style.display = 'block';
+    }
+
+    function loadNext() {
+        currentIndex++;
+        if (currentIndex < levels.length) {
+            loadLevel();
+        } else {
+            document.querySelector('.app-container').innerHTML = `
+                <div style="text-align:center">
+                    <h2>¡Enhorabuena!</h2>
+                    <p>Has completado el repaso de ecuaciones de 1º ESO.</p>
+                    <button class="btn-check" onclick="location.reload()">Reiniciar Práctica</button>
+                </div>`;
+        }
+    }
+
+    loadLevel();
+</script>
+
+</body>
+</html>
